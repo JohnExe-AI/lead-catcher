@@ -85,12 +85,23 @@ a{color:var(--g)}ol{padding-left:22px}li{margin-bottom:7px}
 nav{display:flex;flex-wrap:wrap;gap:4px}nav button{width:auto;gap:7px;padding:6px 10px;font-size:13px}.team{display:none}
 main{display:block;height:auto;padding:10px}#rooms{gap:6px;margin-bottom:10px}.room canvas{height:86px}.bar{display:block;padding:4px 7px;font-size:10.5px}.bar b{font-size:12px}.bar span{display:block}.stamp{font-size:13px;right:4px;top:4px;padding:0 5px}
 .panel{margin-bottom:10px;overflow:visible}#detail{padding:14px}.two{grid-template-columns:1fr}.note{margin-left:0;width:100%}}
+.crew{position:absolute;right:10px;top:10px;z-index:6;background:rgba(5,9,11,.85);border:1px solid #2b3f47;border-radius:30px;padding:4px 13px;font-size:12px;font-family:PB;color:#cfe0e4}
+.crew:hover{border-color:var(--g);color:var(--g)}
+/* crew hidden: the rooms fold into a thin status bar and the working area grows */
+.nocrew #rooms{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
+.nocrew .room canvas,.nocrew #env{display:none}.nocrew .room{border-radius:11px;box-shadow:none}
+.nocrew .bar{border-top:0;border-left:3px solid var(--c);padding:7px 12px}
+.nocrew .crew{order:1;position:static;white-space:nowrap;padding:7px 16px;font-size:13px}
+.nocrew .stamp{display:none}
+@media(min-width:861px){.nocrew main{grid-template-columns:360px minmax(0,1fr)}.nocrew .panel{zoom:1.12}.nocrew nav button{font-size:16.5px}.nocrew .team div{font-size:14px}}
+@media(min-width:861px) and (max-width:1100px){.nocrew main{grid-template-columns:290px minmax(0,1fr)}.nocrew .panel{zoom:1.06}}
+@media(max-width:860px){.nocrew #rooms{grid-template-columns:repeat(3,minmax(0,1fr))}.nocrew .crew{grid-column:1/-1}.nocrew .bar{padding:5px 7px}}
 </style></head><body>
 <aside><div class="logo">Lead<span>Catcher</span></div>
 <nav id="nav"></nav>
 <div class="team"><div class="lab">Your agents</div><div id="team" style="display:block;margin:0"></div></div></aside>
 <main>
-<section id="rooms" aria-label="Your three agents at work"><div id="env"></div></section>
+<section id="rooms" aria-label="Your three agents at work"><div id="env"></div><button type="button" class="crew" id="crew"></button></section>
 <section class="panel" id="list"><h2 id="lTitle">Inbox</h2><button class="btn go wide" id="newBtn">+ Paste a new message</button><div id="cards"></div></section>
 <section class="panel" id="detail">
 <form id="form">
@@ -177,11 +188,15 @@ function tick(t){
     paint(r)});
 }
 requestAnimationFrame(tick);
+/* hide or show the robots; the choice is remembered in this browser */
+function setCrew(hidden){document.body.classList.toggle('nocrew',hidden);$('crew').textContent=hidden?'Show crew':'✕ Hide crew';save('nocrew',hidden)}
+$('crew').onclick=()=>{setCrew(!document.body.classList.contains('nocrew'));const l=current();if(l&&!l.spam)fit()};
+setCrew(load('nocrew',false));
 function setRoom(i,state,text){const r=rooms[i];r.d.classList.toggle('on',state==='on');r.d.classList.toggle('done',state==='done');r.st.textContent=text||(state==='on'?AGENTS[i].busy:state==='done'?AGENTS[i].done:'Ready');if(state==='on')active=i;else if(active===i)active=-1}
 function resetRooms(){[0,1,2].forEach(i=>setRoom(i,''));rooms[1].d.querySelector('.stamp')?.remove()}
 function stamp(){rooms[1].d.querySelector('.stamp')?.remove();rooms[1].d.append(el('div','stamp','HOT LEAD'))}
 function hop(a,b){
-  if(still)return;
+  if(still||document.body.classList.contains('nocrew'))return;
   const box=$('rooms').getBoundingClientRect(),mid=i=>{const r=rooms[i].d.getBoundingClientRect();return[r.left-box.left+r.width/2-17,r.top-box.top+r.height*.4]};
   const p=mid(a),q=mid(b),at=(x,y)=>'translate('+x+'px,'+y+'px)';
   $('env').animate([{transform:at(...p),opacity:1},{transform:at((p[0]+q[0])/2,p[1]-50),opacity:1},{transform:at(...q),opacity:1}],{duration:550,easing:'ease-in-out'});
